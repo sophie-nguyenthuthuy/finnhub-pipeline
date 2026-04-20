@@ -155,3 +155,4 @@ docker exec -it finnhub_timescaledb psql -U pipeline -d market -c \
 - Continuous aggregates (`CREATE MATERIALIZED VIEW … WITH (timescaledb.continuous)`) for 1m / 1h rollups.
 - Auth on the WebSocket.
 - CI.
+# finnhub-pipeline
