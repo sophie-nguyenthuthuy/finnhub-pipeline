@@ -43,7 +43,6 @@ async def build_producer() -> AIOKafkaProducer:
             value_serializer=lambda v: orjson.dumps(v),
             key_serializer=lambda k: k.encode() if isinstance(k, str) else k,
             linger_ms=50,
-            compression_type="lz4",
             acks="all",
         )
         try:

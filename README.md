@@ -56,7 +56,7 @@ Then open:
 - **Dashboard**: http://localhost:3000
 - **API docs**:  http://localhost:8000/docs
 - **Kafka (host)**: `localhost:9094`  (`EXTERNAL` listener)
-- **Postgres**: `localhost:5432`  (user/pass from `.env`)
+- **Postgres**: `localhost:5433`  (user/pass from `.env`; internal port 5432)
 
 Shut down:
 

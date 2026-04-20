@@ -90,9 +90,12 @@ def main() -> None:
         )
     """)
 
+    # Note: flink-connector-jdbc 3.1.x Postgres dialect does not support
+    # TIMESTAMP_LTZ — we store as TIMESTAMP(3) (UTC, no TZ) and cast on insert.
+    # Postgres accepts these into TIMESTAMPTZ columns as UTC wall-clock.
     t_env.execute_sql(f"""
         CREATE TABLE trades_jdbc (
-            ts      TIMESTAMP_LTZ(3),
+            ts      TIMESTAMP(3),
             symbol  STRING,
             price   DOUBLE,
             volume  DOUBLE
@@ -109,8 +112,8 @@ def main() -> None:
 
     t_env.execute_sql(f"""
         CREATE TABLE agg_jdbc (
-            window_start TIMESTAMP_LTZ(3),
-            window_end   TIMESTAMP_LTZ(3),
+            window_start TIMESTAMP(3),
+            window_end   TIMESTAMP(3),
             symbol       STRING,
             trade_count  BIGINT,
             avg_price    DOUBLE,
@@ -154,10 +157,10 @@ def main() -> None:
 
     stmt_set.add_insert_sql("""
         INSERT INTO trades_jdbc
-        SELECT event_time, symbol, price, volume FROM trades_src
+        SELECT CAST(event_time AS TIMESTAMP(3)), symbol, price, volume FROM trades_src
     """)
 
-    agg_sql = """
+    agg_core = """
         SELECT
             window_start,
             window_end,
@@ -177,8 +180,18 @@ def main() -> None:
         GROUP BY window_start, window_end, symbol
     """
 
-    stmt_set.add_insert_sql(f"INSERT INTO agg_jdbc {agg_sql}")
-    stmt_set.add_insert_sql(f"INSERT INTO agg_kafka {agg_sql}")
+    # Kafka sink keeps LTZ (JSON serializer supports it fine).
+    stmt_set.add_insert_sql(f"INSERT INTO agg_kafka {agg_core}")
+
+    # JDBC sink: cast timestamps down to TIMESTAMP(3).
+    stmt_set.add_insert_sql(f"""
+        INSERT INTO agg_jdbc
+        SELECT
+            CAST(window_start AS TIMESTAMP(3)),
+            CAST(window_end   AS TIMESTAMP(3)),
+            symbol, trade_count, avg_price, min_price, max_price, total_volume, vwap
+        FROM ({agg_core}) t
+    """)
 
     log.info("submitting statement set")
     job = stmt_set.execute()

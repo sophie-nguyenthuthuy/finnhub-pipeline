@@ -28,7 +28,7 @@ services:
     image: timescale/timescaledb:latest-pg16
     container_name: finnhub_timescaledb
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
